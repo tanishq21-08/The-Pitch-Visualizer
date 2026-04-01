@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Pitch Visualizer 🖼</title>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #06060b;
+            --surface: #0e0e16;
+            --surface-2: #16161f;
+            --border: #222233;
+            --text: #eae8f4;
+            --text-muted: #7a7890;
+            --accent: #e07a5f;
+            --accent-soft: rgba(224, 122, 95, 0.15);
+            --accent-glow: rgba(224, 122, 95, 0.3);
+            --purple: #8b5cf6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 0%, rgba(224, 122, 95, 0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(139, 92, 246, 0.03) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 3rem 0 2rem;
+        }
+
+        .badge {
+            display: inline-block;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.68rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid rgba(224, 122, 95, 0.2);
+            padding: 0.35rem 1rem;
+            border-radius: 100px;
+            margin-bottom: 1.2rem;
+        }
+
+        h1 {
+            font-family: 'Instrument Serif', serif;
+            font-size: 3rem;
+            font-weight: 400;
+            line-height: 1.15;
+            margin-bottom: 0.75rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            max-width: 540px;
+            margin: 0 auto;
+            line-height: 1.65;
+        }
+
+        /* Input Area */
+        .input-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-section:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-section label {
+            display: block;
+            font-size: 0.72rem;
+            font-family: 'IBM Plex Mono', monospace;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 140px;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            line-height: 1.7;
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea::placeholder { color: var(--text-muted); opacity: 0.4; }
+
+        /* Style Selector */
+        .style-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .style-section label {
+            display: block;
+            font-size: 0.72rem;
+            font-family: 'IBM Plex Mono', monospace;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.6rem;
+        }
+
+        .style-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .style-option {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .style-option:hover {
+            border-color: var(--accent);
+            background: var(--surface-2);
+        }
+
+        .style-option.selected {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .style-option .name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .style-option .desc {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* Sample Narrative Presets */
+        .presets {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .preset-chip {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem;
+            padding: 0.35rem 0.8rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-chip:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        /* Generate Button */
+        .btn-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 2rem;
+        }
+
+        .btn-generate {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.75rem 2rem;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-generate .spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        .btn-generate.loading .spinner { display: block; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Progress */
+        .progress-bar {
+            height: 3px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar.visible { display: block; }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--purple));
+            border-radius: 2px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        /* Storyboard */
+        .storyboard {
+            display: none;
+        }
+
+        .storyboard.visible { display: block; }
+
+        .storyboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .storyboard-header h2 {
+            font-family: 'Instrument Serif', serif;
+            font-size: 1.8rem;
+            font-weight: 400;
+        }
+
+        .scene-count {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        /* Scene Panel */
+        .scene-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: panelReveal 0.6s ease forwards;
+        }
+
+        @keyframes panelReveal {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .scene-image-wrap {
+            position: relative;
+            background: var(--surface-2);
+            aspect-ratio: 16/9;
+            overflow: hidden;
+        }
+
+        .scene-image-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .scene-number {
+            position: absolute;
+            top: 0.75rem;
+            left: 0.75rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #fff;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+        }
+
+        .scene-mood-tag {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.6rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            backdrop-filter: blur(8px);
+        }
+
+        .mood-positive { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+        .mood-negative { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .mood-dramatic { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+        .mood-neutral { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+        .scene-body {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .scene-text {
+            font-size: 1rem;
+            line-height: 1.7;
+            margin-bottom: 0.75rem;
+        }
+
+        .scene-prompt-toggle {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.68rem;
+            color: var(--accent);
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .scene-prompt {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            background: var(--bg);
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        .scene-prompt.visible { display: block; }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 3rem 0 2rem;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            opacity: 0.4;
+        }
+
+        @media (max-width: 640px) {
+            h1 { font-size: 2.2rem; }
+            .style-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="badge">AI Storyboard Generator</div>
+            <h1>The Pitch Visualizer</h1>
+            <p>Paste any narrative text and watch it transform into a visual storyboard. Each scene gets an AI-enhanced prompt and a unique generated image.</p>
+        </header>
+
+        <!-- Presets -->
+        <div class="presets">
+            <button class="preset-chip" data-text="Sarah had been struggling with inventory management for months. Her team was overwhelmed by manual spreadsheets and constant errors. Then she discovered our AI-powered platform. Within weeks, accuracy improved by 95%. Her team could finally focus on strategy instead of data entry. Today, Sarah's warehouse runs like clockwork, and she's expanded to three new locations.">📦 Customer Success</button>
+            <button class="preset-chip" data-text="The startup began in a tiny garage with just two engineers and a whiteboard full of ideas. After months of sleepless nights, they launched their first prototype to a handful of beta users. The response was overwhelming — users loved the simplicity. Within a year, they secured Series A funding and grew to fifty employees. Now they serve millions of users worldwide, transforming how people communicate.">🚀 Startup Journey</button>
+            <button class="preset-chip" data-text="The old factory stood silent for decades until a team of young architects saw its potential. They preserved the industrial bones while adding modern glass walls and green terraces. The community was skeptical at first. But when the doors opened, the space became the neighborhood's beating heart — a marketplace, gallery, and gathering place all in one.">🏗 Transformation</button>
+        </div>
+
+        <!-- Input -->
+        <div class="input-section">
+            <label>Your narrative</label>
+            <textarea id="textInput" placeholder="Paste a customer success story, pitch narrative, or any multi-sentence text..."></textarea>
+        </div>
+
+        <!-- Style Selector -->
+        <div class="style-section">
+            <label>Visual Style</label>
+            <div class="style-grid" id="styleGrid">
+                {% for key, desc in styles.items() %}
+                <div class="style-option {% if key == 'digital_art' %}selected{% endif %}"
+                     data-style="{{ key }}" onclick="selectStyle('{{ key }}', this)">
+                    <div class="name">{{ key.replace('_', ' ').title() }}</div>
+                    <div class="desc">{{ desc }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Generate -->
+        <div class="btn-row">
+            <button class="btn-generate" id="generateBtn" onclick="handleGenerate()">
+                <span class="spinner"></span>
+                <span>Generate Storyboard</span>
+            </button>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <!-- Storyboard Output -->
+        <div class="storyboard" id="storyboard">
+            <div class="storyboard-header">
+                <h2>Your Storyboard</h2>
+                <span class="scene-count" id="sceneCount"></span>
+            </div>
+            <div id="scenePanels"></div>
+        </div>
+
+        <footer>The Pitch Visualizer · Built with FastAPI, NLTK & AI Image Generation</footer>
+    </div>
+
+    <script>
+        let selectedStyle = 'digital_art';
+
+        // Presets
+        document.querySelectorAll('.preset-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.getElementById('textInput').value = chip.dataset.text;
+            });
+        });
+
+        // Style selector
+        function selectStyle(key, el) {
+            document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedStyle = key;
+        }
+
+        // Main generate handler — uses streaming endpoint
+        async function handleGenerate() {
+            const text = document.getElementById('textInput').value.trim();
+            if (!text) return;
+
+            const btn = document.getElementById('generateBtn');
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            const storyboard = document.getElementById('storyboard');
+            const panels = document.getElementById('scenePanels');
+
+            btn.classList.add('loading');
+            btn.disabled = true;
+            progressBar.classList.add('visible');
+            progressFill.style.width = '5%';
+            panels.innerHTML = '';
+            storyboard.classList.add('visible');
+            document.getElementById('sceneCount').textContent = 'Generating...';
+
+            try {
+                const resp = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, style: selectedStyle }),
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || 'Generation failed');
+                }
+
+                const data = await resp.json();
+                const { scenes, total_scenes } = data;
+
+                document.getElementById('sceneCount').textContent = `${total_scenes} scenes`;
+                progressFill.style.width = '100%';
+
+                scenes.forEach((scene, i) => {
+                    setTimeout(() => {
+                        addScenePanel(scene);
+                    }, i * 200); // Stagger reveals
+                });
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+                setTimeout(() => {
+                    progressBar.classList.remove('visible');
+                    progressFill.style.width = '0%';
+                }, 1500);
+            }
+        }
+
+        function addScenePanel(scene) {
+            const panels = document.getElementById('scenePanels');
+            const panel = document.createElement('div');
+            panel.className = 'scene-panel';
+            panel.style.animationDelay = '0s';
+
+            const moodClass = `mood-${scene.mood || 'neutral'}`;
+            const promptId = `prompt-${scene.index}`;
+
+            panel.innerHTML = `
+                <div class="scene-image-wrap">
+                    ${scene.image_url
+                        ? `<img src="${scene.image_url}" alt="Scene ${scene.index + 1}" loading="lazy">`
+                        : '<div style="padding:2rem;text-align:center;color:var(--text-muted)">Image unavailable</div>'
+                    }
+                    <div class="scene-number">Scene ${scene.index + 1}</div>
+                    <div class="scene-mood-tag ${moodClass}">${scene.mood || 'neutral'}</div>
+                </div>
+                <div class="scene-body">
+                    <div class="scene-text">${escapeHtml(scene.text)}</div>
+                    <button class="scene-prompt-toggle"
+                            onclick="this.nextElementSibling.classList.toggle('visible'); this.textContent = this.nextElementSibling.classList.contains('visible') ? 'Hide engineered prompt' : 'Show engineered prompt'">
+                        Show engineered prompt
+                    </button>
+                    <div class="scene-prompt" id="${promptId}">${escapeHtml(scene.prompt)}</div>
+                </div>
+            `;
+
+            panels.appendChild(panel);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
